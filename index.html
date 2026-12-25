@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>應用題資料獵人 — 四年級數學〈小數〉</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入繁體中文與等寬數字字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 基本字體與復古街機星空背景 */
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 18% 22%, rgba(34, 211, 238, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 82% 18%, rgba(244, 114, 182, 0.12) 0%, transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(52, 211, 153, 0.10) 0%, transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* CRT 微掃描線質感 */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+    }
+
+    /* 霓虹邊框與發光效果 */
+    .neon-cyan {
+      border-color: rgba(34, 211, 238, 0.75);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.28), inset 0 0 10px rgba(34, 211, 238, 0.08);
+    }
+    .neon-amber {
+      border-color: rgba(251, 191, 36, 0.8);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.25), inset 0 0 10px rgba(251, 191, 36, 0.08);
+    }
+    .neon-emerald {
+      border-color: rgba(52, 211, 153, 0.8);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.3), inset 0 0 10px rgba(52, 211, 153, 0.08);
+    }
+    .neon-pink {
+      border-color: rgba(244, 114, 182, 0.8);
+      box-shadow: 0 0 12px rgba(244, 114, 182, 0.25), inset 0 0 10px rgba(244, 114, 182, 0.08);
+    }
+
+    /* 題幹可點擊詞彙樣式 */
+    .token-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      margin: 0 3px;
+      border-radius: 10px;
+      border: 2px solid #22d3ee;
+      background: rgba(34, 211, 238, 0.14);
+      color: #67e8f9;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .token-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.04);
+      background: rgba(34, 211, 238, 0.28);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+    .token-btn.collected {
+      border-color: #34d399;
+      background: rgba(52, 211, 153, 0.22);
+      color: #a7f3d0;
+      cursor: default;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.4);
+    }
+    .token-btn.distractor-hit {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+    }
+
+    /* 街機立體按鈕 */
+    .arcade-btn {
+      transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .arcade-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    /* 手寫畫布：禁止瀏覽器捲動與縮放 */
+    .handwrite-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      background: #ffffff;
+    }
+
+    /* 搖晃與浮現動畫 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 全螢幕粒子特效畫布 */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="selection:bg-cyan-400 selection:text-slate-950">
+  <!-- CRT 微掃描線 -->
+  <div class="crt-overlay"></div>
+  <!-- 粒子特效畫布 -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- 主容器 -->
+  <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
+
+    <!-- 頂部狀態列 Top HUD -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-2 neon-cyan rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+            🎯
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-amber-200 to-emerald-300">
+              應用題資料獵人
+            </h1>
+            <p class="text-xs text-slate-400">國小四年級數學｜第 7 單元：小數（復古街機版）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 狀態數值區 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="bg-slate-950/80 border border-cyan-500/50 rounded-xl px-3 py-1.5 text-center min-w-[76px]">
+          <div class="text-[10px] tracking-widest text-cyan-400 font-bold">STAGE</div>
+          <div id="hudStage" class="font-mono-num text-base sm:text-lg font-extrabold text-white">1 / 5</div>
+        </div>
+        <div class="bg-slate-950/80 border border-amber-500/50 rounded-xl px-3 py-1.5 text-center min-w-[88px]">
+          <div class="text-[10px] tracking-widest text-amber-400 font-bold">SCORE</div>
+          <div id="hudScore" class="font-mono-num text-base sm:text-lg font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="bg-slate-950/80 border border-emerald-500/50 rounded-xl px-3 py-1.5 text-center min-w-[70px]">
+          <div class="text-[10px] tracking-widest text-emerald-400 font-bold">LV</div>
+          <div id="hudLevel" class="font-mono-num text-base sm:text-lg font-extrabold text-emerald-300">1</div>
+        </div>
+        <div class="bg-slate-950/80 border border-pink-500/50 rounded-xl px-3 py-1.5 text-center min-w-[82px]">
+          <div class="text-[10px] tracking-widest text-pink-400 font-bold">TIME</div>
+          <div id="hudTime" class="font-mono-num text-base sm:text-lg font-extrabold text-pink-300">00:00</div>
+        </div>
+
+        <!-- 課本應用題檢視鈕 -->
+        <button id="openTextbookBtn" type="button" class="arcade-btn bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-black text-sm px-4 py-2.5 rounded-xl border-2 border-amber-200 shadow-lg flex items-center gap-1.5">
+          <span>📖</span>
+          <span>課本應用題</span>
+        </button>
+
+        <!-- 音效開關 -->
+        <button id="soundToggleBtn" type="button" title="切換音效" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-500/50 rounded-xl px-3 py-2.5 text-sm font-bold">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- 雙欄主版面 -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- 左欄：任務主舞台（Step 1 + Step 2） -->
+      <section class="lg:col-span-7 bg-slate-900/90 backdrop-blur-md border-2 neon-cyan rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+
+        <!-- 步驟指示器 -->
+        <div class="grid grid-cols-3 gap-2">
+          <div id="stepBadge1" class="rounded-xl border-2 border-cyan-400 bg-cyan-500/20 px-2.5 py-2 text-center transition-all">
+            <div class="text-[11px] font-mono-num font-bold text-cyan-300">STEP 1</div>
+            <div class="text-xs sm:text-sm font-black text-white">擷取資料</div>
+          </div>
+          <div id="stepBadge2" class="rounded-xl border-2 border-slate-700 bg-slate-950/60 px-2.5 py-2 text-center transition-all opacity-60">
+            <div class="text-[11px] font-mono-num font-bold text-slate-400">STEP 2</div>
+            <div class="text-xs sm:text-sm font-black text-slate-300">組織算式</div>
+          </div>
+          <div id="stepBadge3" class="rounded-xl border-2 border-slate-700 bg-slate-950/60 px-2.5 py-2 text-center transition-all opacity-60">
+            <div class="text-[11px] font-mono-num font-bold text-slate-400">STEP 3</div>
+            <div class="text-xs sm:text-sm font-black text-slate-300">手寫驗證</div>
+          </div>
+        </div>
+
+        <!-- 題目資訊標籤 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="questionTag" class="px-2.5 py-1 rounded-lg bg-pink-500/20 border border-pink-400/60 text-pink-200 text-xs font-bold">
+              第 1 題｜端午節糯米
+            </span>
+            <span id="questionPage" class="text-xs text-slate-400 font-mono-num">課本 p.93</span>
+          </div>
+          <span id="collectProgress" class="text-xs font-bold text-cyan-300 bg-cyan-950/70 border border-cyan-500/40 px-2.5 py-1 rounded-lg">
+            已收集：0 / 2
+          </span>
+        </div>
+
+        <!-- 題幹互動區 -->
+        <div class="bg-slate-950/90 border-2 border-slate-700 rounded-2xl p-4 sm:p-5 leading-loose text-lg sm:text-xl font-medium text-slate-100">
+          <div id="questionPrompt"></div>
+        </div>
+
+        <!-- 友善訊息回饋列（干擾詞說明 / 提示 / 鼓勵） -->
+        <div id="feedbackBox" class="hidden rounded-xl border-2 px-4 py-3 text-sm sm:text-base font-bold leading-relaxed animate-pop"></div>
+
+        <!-- Step 1：收集到的資料卡 -->
+        <div class="bg-slate-950/70 border border-slate-700 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-black text-cyan-300 flex items-center gap-1.5">
+              <span>🃏</span> 收集到的資料卡（點擊卡片可加入算式）
+            </h2>
+            <button id="goStep2Btn" type="button" class="hidden arcade-btn text-xs font-black px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950">
+              進入 Step 2 組織算式 →
+            </button>
+          </div>
+          <div id="dataCardTray" class="flex flex-wrap gap-2.5 min-h-[54px] items-center">
+            <span class="text-xs text-slate-500">請點擊上方題幹中發亮的「關鍵計算數字」進行收集……</span>
+          </div>
+        </div>
+
+        <!-- Step 2：組織算式區 -->
+        <div id="step2Panel" class="bg-slate-950/80 border-2 border-slate-700 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 opacity-55 pointer-events-none transition-all">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-black text-amber-300 flex items-center gap-1.5">
+              <span>⚙️</span> Step 2 組織算式（支援交換律，如 a + b = b + a）
+            </h2>
+            <span id="step2LockLabel" class="text-[11px] font-bold text-slate-400">🔒 完成 Step 1 後解鎖</span>
+          </div>
+
+          <!-- 算式顯示槽 -->
+          <div class="bg-slate-900 border-2 border-amber-500/50 rounded-xl px-4 py-3 min-h-[56px] flex items-center flex-wrap gap-1.5">
+            <span id="expressionDisplay" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-200 tracking-wide"></span>
+            <span id="expressionPlaceholder" class="text-sm text-slate-500">請點選資料卡與運算符號組裝算式…</span>
+          </div>
+
+          <!-- 運算符號與控制鈕 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-op="+" class="op-btn arcade-btn bg-slate-800 hover:bg-amber-500/30 border-2 border-amber-400/70 text-amber-200 font-mono-num font-black text-xl w-12 h-11 rounded-xl">+</button>
+            <button type="button" data-op="-" class="op-btn arcade-btn bg-slate-800 hover:bg-amber-500/30 border-2 border-amber-400/70 text-amber-200 font-mono-num font-black text-xl w-12 h-11 rounded-xl">-</button>
+            <button type="button" data-op="×" class="op-btn arcade-btn bg-slate-800 hover:bg-amber-500/30 border-2 border-amber-400/70 text-amber-200 font-mono-num font-black text-xl w-12 h-11 rounded-xl">×</button>
+            <button type="button" data-op="÷" class="op-btn arcade-btn bg-slate-800 hover:bg-amber-500/30 border-2 border-amber-400/70 text-amber-200 font-mono-num font-black text-xl w-12 h-11 rounded-xl">÷</button>
+            <button type="button" data-op="(" class="op-btn arcade-btn bg-slate-800 hover:bg-cyan-500/30 border-2 border-cyan-400/70 text-cyan-200 font-mono-num font-black text-xl w-11 h-11 rounded-xl">(</button>
+            <button type="button" data-op=")" class="op-btn arcade-btn bg-slate-800 hover:bg-cyan-500/30 border-2 border-cyan-400/70 text-cyan-200 font-mono-num font-black text-xl w-11 h-11 rounded-xl">)</button>
+
+            <div class="flex-1"></div>
+
+            <button id="exprBackspaceBtn" type="button" class="arcade-btn bg-slate-800 hover:bg-slate-700 border border-slate-500 text-slate-200 font-bold text-xs sm:text-sm px-3 h-11 rounded-xl">
+              ⌫ 退格
+            </button>
+            <button id="exprClearBtn" type="button" class="arcade-btn bg-slate-800 hover:bg-slate-700 border border-slate-500 text-slate-200 font-bold text-xs sm:text-sm px-3 h-11 rounded-xl">
+              清除
+            </button>
+            <button id="verifyExprBtn" type="button" class="arcade-btn bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-black text-sm px-4 h-11 rounded-xl border-2 border-amber-100 shadow-md">
+              驗證算式 ✓
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：手寫驗證區（Step 3） -->
+      <section id="step3Panel" class="lg:col-span-5 bg-slate-900/90 backdrop-blur-md border-2 border-slate-700 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 transition-all">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-emerald-300 flex items-center gap-2">
+              <span>✍️</span> Step 3 手寫驗證區
+            </h2>
+            <p id="step3Subtitle" class="text-xs text-slate-400 mt-0.5">🔒 請先完成左欄「組織算式」即可解鎖</p>
+          </div>
+          <span id="unitBadge" class="px-2.5 py-1 rounded-lg bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-xs font-bold">
+            單位：公斤
+          </span>
+        </div>
+
+        <!-- 手寫待命遮罩 / 提示 -->
+        <div id="step3LockedHint" class="bg-slate-950/70 border border-dashed border-slate-600 rounded-2xl p-6 text-center text-slate-400 text-sm leading-relaxed">
+          <div class="text-3xl mb-2">🛡️</div>
+          算式驗證通過後，這裡會依答案位數亮起白底手寫畫布（十位、個位、十分位、百分位）。
+          <div class="mt-2 text-xs text-slate-500">內建離線 0–9 手寫辨識引擎，寫完立即預覽！</div>
+        </div>
+
+        <!-- 手寫畫布容器 -->
+        <div id="handwriteArea" class="hidden flex flex-col gap-4">
+          <div class="bg-slate-950/80 border border-emerald-500/40 rounded-xl px-3 py-2 text-xs text-emerald-200 flex items-center justify-between gap-2">
+            <span>💡 請在白色格子內寫出 0–9 數字（可用滑鼠或手指觸控）</span>
+            <button id="clearAllCanvasBtn" type="button" class="text-pink-300 hover:text-pink-200 font-bold underline whitespace-nowrap">
+              全部重寫
+            </button>
+          </div>
+
+          <!-- 動態產生的位數畫布列 -->
+          <div id="digitSlots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5"></div>
+
+          <!-- 即時辨識總覽 -->
+          <div class="bg-slate-950 border-2 border-slate-700 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-400">目前辨識結果：</span>
+            <span id="previewResult" class="font-mono-num text-2xl font-extrabold text-cyan-300 tracking-wider">?</span>
+          </div>
+
+          <!-- 發射驗證按鈕 -->
+          <button id="verifyAnswerBtn" type="button" class="arcade-btn w-full bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 font-black text-lg py-3.5 rounded-2xl border-2 border-emerald-100 shadow-lg flex items-center justify-center gap-2">
+            <span>🚀</span>
+            <span>發射驗證！</span>
+          </button>
+
+          <!-- 通關後出現的下一關按鈕 -->
+          <button id="nextStageBtn" type="button" class="hidden arcade-btn w-full bg-gradient-to-r from-pink-400 to-amber-300 text-slate-950 font-black text-lg py-3.5 rounded-2xl border-2 border-white shadow-lg">
+            進入下一關 →
+          </button>
+
+          <!-- 手寫驗證回饋 -->
+          <div id="step3Feedback" class="hidden rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold text-center animate-pop"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 課本應用題檢視 Modal -->
+  <div id="textbookModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border-2 neon-amber rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-700 flex items-center justify-between bg-slate-950/70">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📖</span>
+          <h3 class="text-lg font-black text-amber-300">課本應用題總覽（國小數學 4 上第 7 單元〈小數〉）</h3>
+        </div>
+        <button id="closeTextbookBtn" type="button" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-white rounded-lg px-3 py-1.5 text-sm font-bold">
+          關閉 ✕
+        </button>
+      </div>
+      <div id="textbookList" class="p-4 sm:p-5 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- 破關結算 Modal -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 neon-emerald rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop">
+      <div class="text-5xl mb-3">🏆</div>
+      <h2 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-amber-200 to-cyan-300">
+        全部通關！資料獵人王者！
+      </h2>
+      <p class="text-sm text-slate-300 mt-2">你已成功破解 5 道四年級小數應用題！</p>
+      <div class="grid grid-cols-3 gap-2 my-5">
+        <div class="bg-slate-950 border border-amber-500/50 rounded-xl p-3">
+          <div class="text-[10px] text-amber-400 font-bold">最終分數</div>
+          <div id="finalScore" class="font-mono-num text-xl font-black text-amber-300">0</div>
+        </div>
+        <div class="bg-slate-950 border border-emerald-500/50 rounded-xl p-3">
+          <div class="text-[10px] text-emerald-400 font-bold">等級</div>
+          <div id="finalLevel" class="font-mono-num text-xl font-black text-emerald-300">1</div>
+        </div>
+        <div class="bg-slate-950 border border-pink-500/50 rounded-xl p-3">
+          <div class="text-[10px] text-pink-400 font-bold">總耗時</div>
+          <div id="finalTime" class="font-mono-num text-xl font-black text-pink-300">00:00</div>
+        </div>
+      </div>
+      <button id="restartGameBtn" type="button" class="arcade-btn w-full bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-black text-lg py-3 rounded-2xl border-2 border-white">
+        再挑戰一次 ↻
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. 題庫資料（依據國小數學 4 上第 7 單元〈小數〉課本應用題）
+     * ========================================================================= */
+    const QUESTIONS = [
+      {
+        id: 1,
+        title: "端午節糯米",
+        page: "課本 p.93",
+        unit: "公斤",
+        parts: [
+          { type: "token", role: "distractor", text: "星期五" },
+          { type: "text", text: " 媽媽包肉粽用了 " },
+          { type: "token", role: "key", text: "4.25" },
+          { type: "text", text: " 公斤的糯米，包甜粽用了 " },
+          { type: "token", role: "key", text: "2.64" },
+          { type: "text", text: " 公斤的糯米，兩種粽子共用了幾公斤的糯米？" }
+        ],
+        keys: ["4.25", "2.64"],
+        distractor: "星期五",
+        distractorMsg: "「星期五」只是包粽子的日期，不會影響糯米的總重量喔！",
+        answer: 6.89,
+        answerStr: "6.89",
+        slots: [
+          { label: "個位", type: "digit", expected: 6 },
+          { label: "小數點", type: "dot" },
+          { label: "十分位", type: "digit", expected: 8 },
+          { label: "百分位", type: "digit", expected: 9 }
+        ],
+        sampleExpr: "4.25 + 2.64",
+        hint: "題目問「兩種粽子共用了幾公斤」，把兩種糯米合起來，要用加法喔！"
+      },
+      {
+        id: 2,
+        title: "飲料店調製",
+        page: "課本 p.94",
+        unit: "公升",
+        parts: [
+          { type: "token", role: "distractor", text: "2" },
+          { type: "text", text: " 號店員用 " },
+          { type: "token", role: "key", text: "2.02" },
+          { type: "text", text: " 公升的綠茶和 " },
+          { type: "token", role: "key", text: "0.88" },
+          { type: "text", text: " 公升的鳳梨汁調成鳳梨綠茶，調成的鳳梨綠茶是多少公升？" }
+        ],
+        keys: ["2.02", "0.88"],
+        distractor: "2",
+        distractorMsg: "「2」是店員的編號，不是飲料的容量，不用放進算式裡喔！",
+        answer: 2.9,
+        answerStr: "2.9",
+        note: "小數 2.90 末尾的 0 可以省略，記作 2.9",
+        slots: [
+          { label: "個位", type: "digit", expected: 2 },
+          { label: "小數點", type: "dot" },
+          { label: "十分位", type: "digit", expected: 9 }
+        ],
+        sampleExpr: "2.02 + 0.88",
+        hint: "把綠茶和鳳梨汁倒在一起調製，總容量會變多，想想看要用什麼運算？"
+      },
+      {
+        id: 3,
+        title: "大貓熊體重",
+        page: "課本 p.95",
+        unit: "公斤",
+        parts: [
+          { type: "text", text: "出生第 " },
+          { type: "token", role: "distractor", text: "43" },
+          { type: "text", text: " 日的圓寶重 " },
+          { type: "token", role: "key", text: "2.38" },
+          { type: "text", text: " 公斤，同一時期的圓仔只有 " },
+          { type: "token", role: "key", text: "2.13" },
+          { type: "text", text: " 公斤，圓寶的體重比圓仔重幾公斤？" }
+        ],
+        keys: ["2.38", "2.13"],
+        distractor: "43",
+        distractorMsg: "「43」是出生後的天數，用來說明「同一時期」，不用拿來計算體重差喔！",
+        answer: 0.25,
+        answerStr: "0.25",
+        slots: [
+          { label: "個位", type: "digit", expected: 0 },
+          { label: "小數點", type: "dot" },
+          { label: "十分位", type: "digit", expected: 2 },
+          { label: "百分位", type: "digit", expected: 5 }
+        ],
+        sampleExpr: "2.38 - 2.13",
+        hint: "題目問圓寶「比」圓仔重幾公斤，要算兩人的差距，試著用大數減小數！"
+      },
+      {
+        id: 4,
+        title: "彩帶原長還原",
+        page: "課本 p.98",
+        unit: "公尺",
+        parts: [
+          { type: "token", role: "distractor", text: "五年一班" },
+          { type: "text", text: " 一條紅色彩帶剪掉 " },
+          { type: "token", role: "key", text: "2.14" },
+          { type: "text", text: " 公尺後，還剩下 " },
+          { type: "token", role: "key", text: "1.26" },
+          { type: "text", text: " 公尺，這條紅色彩帶原來長幾公尺？" }
+        ],
+        keys: ["2.14", "1.26"],
+        distractor: "五年一班",
+        distractorMsg: "「五年一班」是班級名稱，不會影響彩帶原本的長度喔！",
+        answer: 3.4,
+        answerStr: "3.4",
+        note: "小數 3.40 末尾的 0 可以省略，記作 3.4",
+        slots: [
+          { label: "個位", type: "digit", expected: 3 },
+          { label: "小數點", type: "dot" },
+          { label: "十分位", type: "digit", expected: 4 }
+        ],
+        sampleExpr: "2.14 + 1.26",
+        hint: "彩帶還沒剪之前一定比剩下的更長！把剪掉的和剩下的接回去，要用加法還是減法？"
+      },
+      {
+        id: 5,
+        title: "臺中捷運綠線",
+        page: "課本 p.98",
+        unit: "公里",
+        parts: [
+          { type: "text", text: "臺中捷運綠線 " },
+          { type: "token", role: "distractor", text: "18" },
+          { type: "text", text: " 個站中，高架段約長 " },
+          { type: "token", role: "key", text: "15.94" },
+          { type: "text", text: " 公里，地面段約長 " },
+          { type: "token", role: "key", text: "0.77" },
+          { type: "text", text: " 公里，捷運綠線全長約有幾公里？" }
+        ],
+        keys: ["15.94", "0.77"],
+        distractor: "18",
+        distractorMsg: "「18」是車站的數量，題目問的是「全長約幾公里」，不需要用到車站數喔！",
+        answer: 16.71,
+        answerStr: "16.71",
+        slots: [
+          { label: "十位", type: "digit", expected: 1 },
+          { label: "個位", type: "digit", expected: 6 },
+          { label: "小數點", type: "dot" },
+          { label: "十分位", type: "digit", expected: 7 },
+          { label: "百分位", type: "digit", expected: 1 }
+        ],
+        sampleExpr: "15.94 + 0.77",
+        hint: "全長包含高架段和地面段，把兩段長度加起來就對了！"
+      }
+    ];
+
+    /* =========================================================================
+     * 2. Web Audio API 復古街機音效合成器（免外部音檔）
+     * ========================================================================= */
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.1, type = "square", delay = 0, vol = 0.08) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration);
+    }
+
+    function sfxCollect() {
+      playTone(660, 0.08, "triangle", 0, 0.12);
+      playTone(990, 0.12, "triangle", 0.06, 0.12);
+    }
+    function sfxGentleTip() {
+      playTone(320, 0.14, "sine", 0, 0.1);
+      playTone(260, 0.18, "sine", 0.1, 0.08);
+    }
+    function sfxClick() {
+      playTone(520, 0.05, "square", 0, 0.05);
+    }
+    function sfxSuccess() {
+      playTone(523, 0.1, "square", 0, 0.08);
+      playTone(659, 0.1, "square", 0.08, 0.08);
+      playTone(784, 0.12, "square", 0.16, 0.08);
+      playTone(1047, 0.28, "triangle", 0.24, 0.12);
+    }
+
+    /* =========================================================================
+     * 3. 全螢幕粒子發射特效
+     * ========================================================================= */
+    const fxCanvas = document.getElementById("fxCanvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    let particles = [];
+
+    function resizeFxCanvas() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeFxCanvas);
+    resizeFxCanvas();
+
+    function spawnBurst(x, y, count = 48) {
+      const colors = ["#22d3ee", "#fbbf24", "#34d399", "#f472b6", "#ffffff"];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 2.5 + Math.random() * 7;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.018,
+          size: 3 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    function loopFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16; // 重力
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fxCtx.globalAlpha = p.life;
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      fxCtx.globalAlpha = 1;
+      requestAnimationFrame(loopFx);
+    }
+    loopFx();
+
+    /* =========================================================================
+     * 4. 純前端免 API 的 0–9 手寫數字辨識引擎（標準化 12×12 範本比對）
+     * ========================================================================= */
+    const DIGIT_TEMPLATES = {};
+
+    function initDigitTemplates() {
+      const size = 12;
+      const fonts = ["bold 104px 'Noto Sans TC', sans-serif", "bold 100px 'JetBrains Mono', monospace"];
+      for (let d = 0; d <= 9; d++) {
+        DIGIT_TEMPLATES[d] = fonts.map((fontStr) => {
+          const tmp = document.createElement("canvas");
+          tmp.width = 120;
+          tmp.height = 120;
+          const tctx = tmp.getContext("2d");
+          tctx.fillStyle = "#ffffff";
+          tctx.fillRect(0, 0, 120, 120);
+          tctx.fillStyle = "#000000";
+          tctx.font = fontStr;
+          tctx.textAlign = "center";
+          tctx.textBaseline = "middle";
+          tctx.fillText(String(d), 60, 62);
+          return extractNormalizedGrid(tmp, size);
+        });
+      }
+    }
+
+    // 將手寫畫布裁切外框並縮放到 12×12 二值化網格
+    function extractNormalizedGrid(sourceCanvas, gridSize = 12) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const ctx = sourceCanvas.getContext("2d");
+      const data = ctx.getImageData(0, 0, w, h).data;
+
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          const lum = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+          if (lum < 210) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX === -1) return null; // 空白畫布
+
+      const bw = Math.max(1, maxX - minX + 1);
+      const bh = Math.max(1, maxY - minY + 1);
+      const side = Math.max(bw, bh);
+      const pad = side * 0.14;
+
+      const norm = document.createElement("canvas");
+      norm.width = gridSize;
+      norm.height = gridSize;
+      const nctx = norm.getContext("2d");
+      nctx.fillStyle = "#ffffff";
+      nctx.fillRect(0, 0, gridSize, gridSize);
+
+      const scale = (gridSize - 2) / (side + pad * 2);
+      const dx = (gridSize - bw * scale) / 2;
+      const dy = (gridSize - bh * scale) / 2;
+      nctx.drawImage(sourceCanvas, minX, minY, bw, bh, dx, dy, bw * scale, bh * scale);
+
+      const nd = nctx.getImageData(0, 0, gridSize, gridSize).data;
+      const vec = new Float32Array(gridSize * gridSize);
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        const lum = (nd[i * 4] + nd[i * 4 + 1] + nd[i * 4 + 2]) / 3;
+        vec[i] = lum < 230 ? (255 - lum) / 255 : 0;
+      }
+      return vec;
+    }
+
+    function recognizeDigitFromCanvas(canvas) {
+      const vec = extractNormalizedGrid(canvas, 12);
+      if (!vec) return null;
+
+      // 額外判斷瘦長直線（容易是數字 1）
+      const w = canvas.width, h = canvas.height;
+      const ctx = canvas.getContext("2d");
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          if ((data[idx] + data[idx + 1] + data[idx + 2]) / 3 < 210) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      const bw = maxX - minX + 1;
+      const bh = maxY - minY + 1;
+      if (bh > 24 && bw / bh < 0.28) return 1;
+
+      let bestDigit = 0;
+      let bestScore = -Infinity;
+
+      for (let d = 0; d <= 9; d++) {
+        for (const tpl of DIGIT_TEMPLATES[d]) {
+          // 餘弦相似度比對
+          let dot = 0, normA = 0, normB = 0;
+          for (let i = 0; i < vec.length; i++) {
+            dot += vec[i] * tpl[i];
+            normA += vec[i] * vec[i];
+            normB += tpl[i] * tpl[i];
+          }
+          const sim = dot / (Math.sqrt(normA * normB) + 1e-6);
+          if (sim > bestScore) {
+            bestScore = sim;
+            bestDigit = d;
+          }
+        }
+      }
+      return bestDigit;
+    }
+
+    /* =========================================================================
+     * 5. 遊戲狀態管理與邏輯
+     * ========================================================================= */
+    let currentIdx = 0;
+    let score = 0;
+    let level = 1;
+    let elapsedSeconds = 0;
+    let timerId = null;
+
+    let step = 1; // 1 | 2 | 3
+    let collectedKeys = [];
+    let exprTokens = [];
+    let slotValues = []; // Step 3 各數字格目前辨識或微調的數值
+    let stageCleared = false;
+
+    // DOM 參照
+    const hudStage = document.getElementById("hudStage");
+    const hudScore = document.getElementById("hudScore");
+    const hudLevel = document.getElementById("hudLevel");
+    const hudTime = document.getElementById("hudTime");
+
+    const stepBadge1 = document.getElementById("stepBadge1");
+    const stepBadge2 = document.getElementById("stepBadge2");
+    const stepBadge3 = document.getElementById("stepBadge3");
+
+    const questionTag = document.getElementById("questionTag");
+    const questionPage = document.getElementById("questionPage");
+    const collectProgress = document.getElementById("collectProgress");
+    const questionPrompt = document.getElementById("questionPrompt");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const dataCardTray = document.getElementById("dataCardTray");
+    const goStep2Btn = document.getElementById("goStep2Btn");
+
+    const step2Panel = document.getElementById("step2Panel");
+    const step2LockLabel = document.getElementById("step2LockLabel");
+    const expressionDisplay = document.getElementById("expressionDisplay");
+    const expressionPlaceholder = document.getElementById("expressionPlaceholder");
+
+    const step3Panel = document.getElementById("step3Panel");
+    const step3Subtitle = document.getElementById("step3Subtitle");
+    const step3LockedHint = document.getElementById("step3LockedHint");
+    const handwriteArea = document.getElementById("handwriteArea");
+    const unitBadge = document.getElementById("unitBadge");
+    const digitSlots = document.getElementById("digitSlots");
+    const previewResult = document.getElementById("previewResult");
+    const verifyAnswerBtn = document.getElementById("verifyAnswerBtn");
+    const nextStageBtn = document.getElementById("nextStageBtn");
+    const step3Feedback = document.getElementById("step3Feedback");
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        elapsedSeconds++;
+        hudTime.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function updateHud() {
+      hudStage.textContent = `${currentIdx + 1} / ${QUESTIONS.length}`;
+      hudScore.textContent = score;
+      hudLevel.textContent = level;
+      hudTime.textContent = formatTime(elapsedSeconds);
+    }
+
+    function showFeedback(message, type = "info") {
+      feedbackBox.classList.remove("hidden", "border-cyan-400", "bg-cyan-950/80", "text-cyan-100",
+        "border-amber-400", "bg-amber-950/80", "text-amber-100",
+        "border-emerald-400", "bg-emerald-950/80", "text-emerald-100",
+        "border-pink-400", "bg-pink-950/80", "text-pink-100", "animate-shake");
+
+      if (type === "amber") {
+        feedbackBox.classList.add("border-amber-400", "bg-amber-950/80", "text-amber-100");
+      } else if (type === "emerald") {
+        feedbackBox.classList.add("border-emerald-400", "bg-emerald-950/80", "text-emerald-100");
+      } else if (type === "pink") {
+        feedbackBox.classList.add("border-pink-400", "bg-pink-950/80", "text-pink-100", "animate-shake");
+      } else {
+        feedbackBox.classList.add("border-cyan-400", "bg-cyan-950/80", "text-cyan-100");
+      }
+      feedbackBox.textContent = message;
+    }
+
+    function updateStepBadges() {
+      const setStyle = (el, active, done) => {
+        el.className = "rounded-xl border-2 px-2.5 py-2 text-center transition-all";
+        if (done) {
+          el.classList.add("border-emerald-400", "bg-emerald-500/20", "text-emerald-100");
+        } else if (active) {
+          el.classList.add("border-cyan-400", "bg-cyan-500/20", "text-white", "shadow-[0_0_12px_rgba(34,211,238,0.3)]");
+        } else {
+          el.classList.add("border-slate-700", "bg-slate-950/60", "opacity-55", "text-slate-400");
+        }
+      };
+      setStyle(stepBadge1, step === 1, step > 1);
+      setStyle(stepBadge2, step === 2, step > 2);
+      setStyle(stepBadge3, step === 3, stageCleared);
+    }
+
+    function loadQuestion(idx) {
+      currentIdx = idx;
+      step = 1;
+      collectedKeys = [];
+      exprTokens = [];
+      stageCleared = false;
+      const q = QUESTIONS[idx];
+
+      updateHud();
+      updateStepBadges();
+
+      questionTag.textContent = `第 ${q.id} 題｜${q.title}`;
+      questionPage.textContent = q.page;
+      unitBadge.textContent = `單位：${q.unit}`;
+      collectProgress.textContent = `已收集：0 / ${q.keys.length}`;
+
+      feedbackBox.classList.add("hidden");
+      goStep2Btn.classList.add("hidden");
+      nextStageBtn.classList.add("hidden");
+      step3Feedback.classList.add("hidden");
+      verifyAnswerBtn.disabled = false;
+      verifyAnswerBtn.classList.remove("opacity-50");
+
+      // 重設 Step 2
+      step2Panel.classList.add("opacity-55", "pointer-events-none");
+      step2Panel.classList.remove("neon-amber");
+      step2LockLabel.textContent = "🔒 完成 Step 1 後解鎖";
+      renderExpression();
+
+      // 重設 Step 3
+      step3Panel.classList.remove("neon-emerald");
+      step3Subtitle.textContent = "🔒 請先完成左欄「組織算式」即可解鎖";
+      step3LockedHint.classList.remove("hidden");
+      handwriteArea.classList.add("hidden");
+
+      // 渲染題幹
+      questionPrompt.innerHTML = "";
+      q.parts.forEach((part) => {
+        if (part.type === "text") {
+          const span = document.createElement("span");
+          span.textContent = part.text;
+          questionPrompt.appendChild(span);
+        } else {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "token-btn font-mono-num";
+          btn.textContent = part.text;
+          btn.addEventListener("click", () => handleTokenClick(btn, part, q));
+          questionPrompt.appendChild(btn);
+        }
+      });
+
+      renderDataCards();
+    }
+
+    function handleTokenClick(btn, part, q) {
+      if (part.role === "distractor") {
+        sfxGentleTip();
+        btn.classList.add("distractor-hit");
+        showFeedback(`💡 小提醒：${q.distractorMsg}`, "amber");
+        return;
+      }
+
+      if (collectedKeys.includes(part.text)) {
+        // 已收集的數字直接加入算式（若在 Step 2）
+        if (step === 2) {
+          addExprToken(part.text);
+        }
+        return;
+      }
+
+      // 收集關鍵數字
+      sfxCollect();
+      collectedKeys.push(part.text);
+      btn.classList.add("collected");
+      btn.disabled = true;
+      score += 20;
+      updateHud();
+      collectProgress.textContent = `已收集：${collectedKeys.length} / ${q.keys.length}`;
+
+      const rect = btn.getBoundingClientRect();
+      spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 16);
+
+      renderDataCards();
+
+      if (collectedKeys.length === q.keys.length) {
+        showFeedback("🎉 太棒了！你已找齊所有「關鍵計算數字」，現在進入 Step 2 組織算式吧！", "emerald");
+        unlockStep2();
+      } else {
+        showFeedback(`✅ 成功收集「${part.text}」！還有 ${q.keys.length - collectedKeys.length} 個關鍵數字喔。`, "cyan");
+      }
+    }
+
+    function renderDataCards() {
+      dataCardTray.innerHTML = "";
+      if (collectedKeys.length === 0) {
+        dataCardTray.innerHTML = `<span class="text-xs text-slate-500">請點擊上方題幹中發亮的「關鍵計算數字」進行收集……</span>`;
+        return;
+      }
+      collectedKeys.forEach((num) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "arcade-btn animate-pop font-mono-num text-lg font-black px-4 py-2 rounded-xl bg-cyan-500/20 border-2 border-cyan-300 text-cyan-100 shadow-md";
+        card.textContent = num;
+        card.title = "點擊加入算式";
+        card.addEventListener("click", () => {
+          if (step === 2) addExprToken(num);
+        });
+        dataCardTray.appendChild(card);
+      });
+    }
+
+    function unlockStep2() {
+      step = 2;
+      updateStepBadges();
+      step2Panel.classList.remove("opacity-55", "pointer-events-none");
+      step2Panel.classList.add("neon-amber");
+      step2LockLabel.textContent = "✨ 已解鎖！請點擊資料卡與符號組裝";
+    }
+
+    function addExprToken(tok) {
+      sfxClick();
+      exprTokens.push(tok);
+      renderExpression();
+    }
+
+    function renderExpression() {
+      if (exprTokens.length === 0) {
+        expressionDisplay.textContent = "";
+        expressionPlaceholder.classList.remove("hidden");
+      } else {
+        expressionPlaceholder.classList.add("hidden");
+        expressionDisplay.textContent = exprTokens.join(" ");
+      }
+    }
+
+    // 安全的算式求值（僅允許數字、小數點與四則括號）
+    function evaluateExpression(tokens) {
+      if (!tokens.length) return NaN;
+      const expr = tokens
+        .map((t) => (t === "×" ? "*" : t === "÷" ? "/" : t))
+        .join(" ");
+      if (!/^[0-9+\-*/().\s]+$/.test(expr)) return NaN;
+      try {
+        const fn = new Function(`"use strict"; return (${expr});`);
+        const val = fn();
+        return typeof val === "number" && Number.isFinite(val) ? val : NaN;
+      } catch {
+        return NaN;
+      }
+    }
+
+    // 驗證 Step 2 算式
+    document.getElementById("verifyExprBtn").addEventListener("click", () => {
+      const q = QUESTIONS[currentIdx];
+      const val = evaluateExpression(exprTokens);
+      if (Number.isNaN(val)) {
+        sfxGentleTip();
+        showFeedback("⚠️ 算式好像還沒組完整喔！請確認數字與運算符號都有放對位置。", "amber");
+        return;
+      }
+
+      if (Math.abs(val - q.answer) < 0.001) {
+        sfxSuccess();
+        score += 50;
+        updateHud();
+        showFeedback(`🌟 算式正確！（支援交換律，答案等於 ${q.answerStr}）現在請到右欄進行 Step 3 手寫驗證！`, "emerald");
+        unlockStep3();
+      } else {
+        sfxGentleTip();
+        showFeedback(`🤔 再想一下喔！${q.hint}`, "pink");
+      }
+    });
+
+    // 運算符號按鈕事件
+    document.querySelectorAll(".op-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (step === 2) addExprToken(btn.dataset.op);
+      });
+    });
+
+    document.getElementById("exprBackspaceBtn").addEventListener("click", () => {
+      if (step !== 2) return;
+      sfxClick();
+      exprTokens.pop();
+      renderExpression();
+    });
+
+    document.getElementById("exprClearBtn").addEventListener("click", () => {
+      if (step !== 2) return;
+      sfxClick();
+      exprTokens = [];
+      renderExpression();
+    });
+
+    /* =========================================================================
+     * 6. Step 3 手寫驗證區邏輯
+     * ========================================================================= */
+    function unlockStep3() {
+      step = 3;
+      updateStepBadges();
+      step3Panel.classList.add("neon-emerald");
+      step3Subtitle.textContent = "✨ 請在白底畫布手寫正確答案，即時辨識！";
+      step3LockedHint.classList.add("hidden");
+      handwriteArea.classList.remove("hidden");
+
+      buildDigitSlots(QUESTIONS[currentIdx]);
+    }
+
+    function buildDigitSlots(q) {
+      digitSlots.innerHTML = "";
+      slotValues = q.slots.map((s) => (s.type === "dot" ? "." : null));
+
+      q.slots.forEach((slot, idx) => {
+        if (slot.type === "dot") {
+          const dot = document.createElement("div");
+          dot.className = "text-4xl font-black text-amber-300 self-center pb-5 px-0.5 select-none";
+          dot.textContent = ".";
+          digitSlots.appendChild(dot);
+          return;
+        }
+
+        const wrap = document.createElement("div");
+        wrap.className = "flex flex-col items-center gap-1.5";
+
+        const label = document.createElement("span");
+        label.className = "text-[11px] font-bold text-slate-300";
+        label.textContent = slot.label;
+        wrap.appendChild(label);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 112;
+        canvas.height = 128;
+        canvas.className = "handwrite-canvas w-[74px] sm:w-[86px] h-[88px] sm:h-[100px] rounded-xl border-2 border-emerald-400 shadow-inner";
+        canvas.dataset.slotIndex = idx;
+        attachDrawingEvents(canvas, idx);
+        wrap.appendChild(canvas);
+
+        // 即時辨識預覽 + 微調與清除
+        const ctrl = document.createElement("div");
+        ctrl.className = "flex items-center gap-1";
+
+        const badge = document.createElement("span");
+        badge.id = `slotPred-${idx}`;
+        badge.className = "font-mono-num text-sm font-black px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-cyan-300 min-w-[28px] text-center";
+        badge.textContent = "?";
+        ctrl.appendChild(badge);
+
+        // 允許微調下拉選單（防辨識誤差）
+        const sel = document.createElement("select");
+        sel.className = "bg-slate-800 text-slate-200 text-xs rounded-md border border-slate-600 px-1 py-0.5 cursor-pointer";
+        sel.innerHTML = `<option value="">調</option>` + [0,1,2,3,4,5,6,7,8,9].map(d => `<option value="${d}">${d}</option>`).join("");
+        sel.title = "微調辨識結果";
+        sel.addEventListener("change", () => {
+          if (sel.value !== "") {
+            slotValues[idx] = Number(sel.value);
+            badge.textContent = sel.value;
+            updatePreviewText();
+          }
+          sel.value = "";
+        });
+        ctrl.appendChild(sel);
+
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.textContent = "✕";
+        clearBtn.title = "清除此格";
+        clearBtn.className = "text-xs text-pink-300 hover:text-pink-100 bg-slate-800 border border-slate-600 rounded-md px-1.5 py-0.5 font-bold";
+        clearBtn.addEventListener("click", () => {
+          clearCanvas(canvas);
+          slotValues[idx] = null;
+          badge.textContent = "?";
+          updatePreviewText();
+        });
+        ctrl.appendChild(clearBtn);
+
+        wrap.appendChild(ctrl);
+        digitSlots.appendChild(wrap);
+      });
+
+      updatePreviewText();
+    }
+
+    function clearCanvas(canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function attachDrawingEvents(canvas, slotIdx) {
+      const ctx = canvas.getContext("2d");
+      clearCanvas(canvas);
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#0f172a";
+
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      };
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        drawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      });
+
+      const endDraw = () => {
+        if (!drawing) return;
+        drawing = false;
+        const pred = recognizeDigitFromCanvas(canvas);
+        slotValues[slotIdx] = pred;
+        const badge = document.getElementById(`slotPred-${slotIdx}`);
+        if (badge) badge.textContent = pred === null ? "?" : String(pred);
+        updatePreviewText();
+      };
+
+      canvas.addEventListener("pointerup", endDraw);
+      canvas.addEventListener("pointercancel", endDraw);
+    }
+
+    function updatePreviewText() {
+      const text = slotValues.map((v) => (v === null ? "_" : String(v))).join("");
+      previewResult.textContent = text;
+    }
+
+    document.getElementById("clearAllCanvasBtn").addEventListener("click", () => {
+      document.querySelectorAll(".handwrite-canvas").forEach((c) => {
+        clearCanvas(c);
+        const idx = Number(c.dataset.slotIndex);
+        slotValues[idx] = null;
+        const badge = document.getElementById(`slotPred-${idx}`);
+        if (badge) badge.textContent = "?";
+      });
+      updatePreviewText();
+    });
+
+    verifyAnswerBtn.addEventListener("click", () => {
+      const q = QUESTIONS[currentIdx];
+      if (slotValues.some((v) => v === null)) {
+        sfxGentleTip();
+        step3Feedback.className = "rounded-xl border-2 border-amber-400 bg-amber-950/80 text-amber-100 px-3.5 py-2.5 text-sm font-bold text-center animate-pop";
+        step3Feedback.textContent = "還有格子沒寫到喔！請把每個數字格都寫完再發射。";
+        step3Feedback.classList.remove("hidden");
+        return;
+      }
+
+      const typedStr = slotValues.join("");
+      const typedNum = parseFloat(typedStr);
+
+      if (Math.abs(typedNum - q.answer) < 0.001) {
+        sfxSuccess();
+        stageCleared = true;
+        score += 100;
+        level += 1;
+        updateHud();
+        updateStepBadges();
+
+        const rect = verifyAnswerBtn.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top, 64);
+
+        step3Feedback.className = "rounded-xl border-2 border-emerald-400 bg-emerald-950/85 text-emerald-100 px-3.5 py-2.5 text-sm font-bold text-center animate-pop";
+        step3Feedback.textContent = `🎊 完全正確！答案就是 ${q.answerStr} ${q.unit}！` + (q.note ? `（${q.note}）` : "");
+        step3Feedback.classList.remove("hidden");
+
+        verifyAnswerBtn.disabled = true;
+        verifyAnswerBtn.classList.add("opacity-50");
+
+        if (currentIdx < QUESTIONS.length - 1) {
+          nextStageBtn.textContent = "進入下一關 →";
+          nextStageBtn.classList.remove("hidden");
+        } else {
+          // 全部通關
+          setTimeout(() => {
+            document.getElementById("finalScore").textContent = score;
+            document.getElementById("finalLevel").textContent = level;
+            document.getElementById("finalTime").textContent = formatTime(elapsedSeconds);
+            document.getElementById("victoryModal").classList.remove("hidden");
+          }, 900);
+        }
+      } else {
+        sfxGentleTip();
+        step3Feedback.className = "rounded-xl border-2 border-pink-400 bg-pink-950/85 text-pink-100 px-3.5 py-2.5 text-sm font-bold text-center animate-shake";
+        step3Feedback.textContent = `目前辨識為「${typedStr}」，再檢查一下計算結果（或點下拉選單微調辨識）！`;
+        step3Feedback.classList.remove("hidden");
+      }
+    });
+
+    nextStageBtn.addEventListener("click", () => {
+      sfxClick();
+      loadQuestion(currentIdx + 1);
+    });
+
+    /* =========================================================================
+     * 7. Modal 與全域按鈕
+     * ========================================================================= */
+    function renderTextbookModal() {
+      const list = document.getElementById("textbookList");
+      list.innerHTML = "";
+      QUESTIONS.forEach((q) => {
+        const plain = q.parts.map((p) => p.text).join("");
+        const item = document.createElement("div");
+        item.className = "bg-slate-950/80 border border-slate-700 rounded-xl p-4 flex flex-col gap-2";
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black text-amber-300">第 ${q.id} 題｜${q.title}</span>
+            <span class="text-xs font-mono-num text-slate-400">${q.page}</span>
+          </div>
+          <p class="text-sm sm:text-base text-slate-200 leading-relaxed">${plain}</p>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="px-2 py-1 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-200">關鍵數字：${q.keys.join("、")}</span>
+            <span class="px-2 py-1 rounded bg-amber-950 border border-amber-500/40 text-amber-200">干擾詞：${q.distractor}</span>
+            <span class="px-2 py-1 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-200">算式參考：${q.sampleExpr} = ${q.answerStr} ${q.unit}</span>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById("openTextbookBtn").addEventListener("click", () => {
+      sfxClick();
+      renderTextbookModal();
+      document.getElementById("textbookModal").classList.remove("hidden");
+    });
+    document.getElementById("closeTextbookBtn").addEventListener("click", () => {
+      document.getElementById("textbookModal").classList.add("hidden");
+    });
+    document.getElementById("textbookModal").addEventListener("click", (e) => {
+      if (e.target.id === "textbookModal") {
+        document.getElementById("textbookModal").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊" : "🔇";
+    });
+
+    document.getElementById("restartGameBtn").addEventListener("click", () => {
+      score = 0;
+      level = 1;
+      elapsedSeconds = 0;
+      document.getElementById("victoryModal").classList.add("hidden");
+      loadQuestion(0);
+      startTimer();
+    });
+
+    // 初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      initDigitTemplates();
+      loadQuestion(0);
+      startTimer();
+    });
+  </script>
+</body>
+</html>
